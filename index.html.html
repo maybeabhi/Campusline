@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CampusLine · Bus Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=IBM+Plex+Mono:wght@400;500&family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet"/>
+<style>
+:root{
+  --bg:#07080b;--surface:#0e1017;--surface2:#13161f;
+  --border:#1c2030;--border2:#242840;
+  --accent:#f5c518;--accent2:#3de8b0;--accent3:#e85c3d;
+  --text:#dde2f0;--muted:#5a6278;--muted2:#8892aa;
+}
+*{box-sizing:border-box;margin:0;padding:0;}
+body{background:var(--bg);color:var(--text);font-family:'Outfit',sans-serif;min-height:100vh;overflow-x:hidden;}
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:.5;}
+
+/* LOGIN */
+#login-page{min-height:100vh;display:flex;align-items:stretch;}
+.login-left{flex:1;display:flex;flex-direction:column;justify-content:center;padding:60px 56px;position:relative;overflow:hidden;}
+.login-left::before{content:'';position:absolute;inset:0;background-image:linear-gradient(rgba(245,197,24,0.035) 1px,transparent 1px),linear-gradient(90deg,rgba(245,197,24,0.035) 1px,transparent 1px);background-size:48px 48px;animation:gridMove 20s linear infinite;}
+@keyframes gridMove{from{background-position:0 0}to{background-position:48px 48px}}
+.login-left::after{content:'';position:absolute;bottom:-80px;right:-80px;width:320px;height:320px;background:radial-gradient(circle,rgba(245,197,24,0.07) 0%,transparent 70%);border-radius:50%;pointer-events:none;}
+.brand-logo{display:flex;align-items:center;gap:12px;margin-bottom:10px;position:relative;z-index:1;}
+.brand-icon{width:46px;height:46px;background:var(--accent);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:1.35rem;}
+.brand-name{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:800;letter-spacing:-0.5px;}
+.brand-tag{font-size:.82rem;color:var(--muted2);margin-bottom:48px;position:relative;z-index:1;}
+.login-headline{position:relative;z-index:1;font-family:'Syne',sans-serif;font-size:clamp(2rem,3.5vw,2.9rem);font-weight:800;line-height:1.1;margin-bottom:16px;}
+.login-headline em{font-style:normal;color:var(--accent);}
+.login-sub{position:relative;z-index:1;font-size:.92rem;color:var(--muted2);line-height:1.75;max-width:340px;margin-bottom:48px;}
+.route-art{position:relative;z-index:1;display:flex;align-items:center;}
+.ra-stop{display:flex;flex-direction:column;align-items:center;gap:5px;}
+.ra-dot{width:11px;height:11px;border-radius:50%;background:var(--border2);border:2px solid var(--muted);}
+.ra-dot.on{background:var(--accent);border-color:var(--accent);box-shadow:0 0 10px rgba(245,197,24,.5);}
+.ra-dot.you{background:transparent;border:2px solid var(--accent);box-shadow:0 0 10px rgba(245,197,24,.4);}
+.ra-lbl{font-family:'IBM Plex Mono',monospace;font-size:.5rem;color:var(--muted);white-space:nowrap;}
+.ra-lbl.ya{color:var(--accent);}
+.ra-line{width:38px;height:2px;background:var(--border2);margin-bottom:18px;}
+.ra-line.on{background:rgba(245,197,24,.35);}
+.login-right{width:460px;flex-shrink:0;background:var(--surface);border-left:1px solid var(--border);display:flex;flex-direction:column;justify-content:center;padding:60px 48px;}
+.form-title{font-family:'Syne',sans-serif;font-size:1.5rem;font-weight:700;margin-bottom:6px;}
+.form-sub{font-size:.84rem;color:var(--muted2);margin-bottom:36px;}
+.field{margin-bottom:20px;}
+.field label{display:block;font-family:'IBM Plex Mono',monospace;font-size:.6rem;letter-spacing:2px;color:var(--muted2);text-transform:uppercase;margin-bottom:8px;}
+.field input{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:10px;padding:13px 16px;color:var(--text);font-family:'Outfit',sans-serif;font-size:.95rem;outline:none;transition:border-color .2s,box-shadow .2s;}
+.field input:focus{border-color:var(--accent);box-shadow:0 0 0 3px rgba(245,197,24,.1);}
+.login-btn{width:100%;padding:14px;background:var(--accent);color:#000;font-family:'Syne',sans-serif;font-size:1rem;font-weight:700;border:none;border-radius:10px;cursor:pointer;transition:all .2s;letter-spacing:.5px;margin-top:6px;}
+.login-btn:hover{background:#ffd600;transform:translateY(-1px);box-shadow:0 8px 24px rgba(245,197,24,.25);}
+.err-msg{background:rgba(232,92,61,.08);border:1px solid rgba(232,92,61,.25);border-radius:8px;padding:10px 14px;font-size:.82rem;color:var(--accent3);margin-bottom:16px;display:none;}
+.err-msg.show{display:block;}
+.demo-section{margin-top:28px;padding-top:24px;border-top:1px solid var(--border);}
+.demo-title{font-family:'IBM Plex Mono',monospace;font-size:.58rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;margin-bottom:10px;}
+.demo-list{display:flex;flex-direction:column;gap:6px;}
+.demo-row{background:var(--surface2);border:1px solid var(--border);border-radius:8px;padding:9px 13px;display:flex;justify-content:space-between;align-items:center;cursor:pointer;transition:border-color .18s;}
+.demo-row:hover{border-color:var(--accent);}
+.dr-info{font-size:.8rem;}
+.dr-bus{font-family:'IBM Plex Mono',monospace;font-size:.62rem;color:var(--accent2);background:rgba(61,232,176,.08);border:1px solid rgba(61,232,176,.2);padding:2px 8px;border-radius:4px;}
+
+/* TRACKER */
+#tracker-page{display:none;min-height:100vh;}
+header{display:flex;align-items:center;justify-content:space-between;padding:15px 28px;border-bottom:1px solid var(--border);background:rgba(7,8,11,.92);backdrop-filter:blur(16px);position:sticky;top:0;z-index:100;}
+.h-left{display:flex;align-items:center;gap:14px;}
+.h-logo{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:800;}
+.h-div{width:1px;height:20px;background:var(--border2);}
+.stu-pill{display:flex;align-items:center;gap:8px;background:var(--surface2);border:1px solid var(--border2);border-radius:999px;padding:5px 13px 5px 6px;font-size:.8rem;}
+.stu-av{width:24px;height:24px;border-radius:50%;background:var(--accent);color:#000;font-family:'Syne',sans-serif;font-size:.62rem;font-weight:700;display:flex;align-items:center;justify-content:center;}
+.h-right{display:flex;align-items:center;gap:10px;}
+.live-pill{font-family:'IBM Plex Mono',monospace;font-size:.58rem;letter-spacing:2px;background:rgba(61,232,176,.08);color:var(--accent2);border:1px solid rgba(61,232,176,.22);padding:4px 11px;border-radius:999px;display:flex;align-items:center;gap:6px;}
+.live-pill::before{content:'';width:5px;height:5px;background:var(--accent2);border-radius:50%;animation:blink 1.5s infinite;}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.25}}
+.logout-btn{background:none;border:1px solid var(--border2);color:var(--muted2);padding:6px 14px;border-radius:8px;font-family:'Outfit',sans-serif;font-size:.8rem;cursor:pointer;transition:all .2s;}
+.logout-btn:hover{border-color:var(--accent3);color:var(--accent3);}
+main{max-width:860px;margin:0 auto;padding:32px 20px 80px;}
+
+/* bus card */
+.bus-card{display:flex;align-items:center;gap:20px;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px 24px;margin-bottom:22px;position:relative;overflow:hidden;}
+.bus-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--accent);}
+.bus-num{font-family:'Syne',sans-serif;font-size:1.6rem;font-weight:800;color:var(--accent);background:rgba(245,197,24,.07);border:1px solid rgba(245,197,24,.18);border-radius:10px;padding:10px 18px;line-height:1;flex-shrink:0;}
+.bus-info{flex:1;}
+.bus-rname{font-family:'Syne',sans-serif;font-size:1.05rem;font-weight:700;margin-bottom:4px;}
+.bus-rstops{font-size:.8rem;color:var(--muted2);}
+.gps-block{font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--muted);display:flex;flex-direction:column;align-items:flex-end;gap:5px;}
+.gps-live{display:flex;align-items:center;gap:5px;color:var(--accent2);}
+.gps-live::before{content:'';width:5px;height:5px;background:var(--accent2);border-radius:50%;animation:blink 1.5s infinite;}
+
+/* eta banner */
+.eta-banner{background:linear-gradient(135deg,rgba(245,197,24,.07) 0%,rgba(245,197,24,.02) 100%);border:1px solid rgba(245,197,24,.16);border-radius:16px;padding:24px 28px;margin-bottom:22px;display:flex;align-items:center;justify-content:space-between;gap:20px;}
+.eta-eyebrow{font-family:'IBM Plex Mono',monospace;font-size:.58rem;letter-spacing:3px;color:var(--accent);text-transform:uppercase;margin-bottom:8px;}
+.eta-big{font-family:'Syne',sans-serif;font-size:clamp(2.2rem,6vw,3.2rem);font-weight:800;color:var(--accent);line-height:1;margin-bottom:6px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;}
+.eta-eq{font-size:1rem;font-weight:400;color:var(--muted2);font-family:'Outfit',sans-serif;}
+.eta-min{font-size:1.1rem;font-weight:600;color:var(--muted2);font-family:'Outfit',sans-serif;}
+.eta-dest{font-size:.85rem;color:var(--muted2);}
+.eta-dest strong{color:var(--text);font-weight:500;}
+.ring-wrap{position:relative;width:88px;height:88px;flex-shrink:0;}
+.ring-wrap svg{transform:rotate(-90deg);}
+.rbg{fill:none;stroke:rgba(245,197,24,.07);stroke-width:5;}
+.rfl{fill:none;stroke:var(--accent);stroke-width:5;stroke-linecap:round;stroke-dasharray:245;stroke-dashoffset:60;transition:stroke-dashoffset 1s linear;}
+.rin{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;font-family:'IBM Plex Mono',monospace;color:var(--accent);}
+.rin .rn{font-size:1.3rem;font-weight:500;line-height:1;}
+.rin .rl{font-size:.48rem;letter-spacing:1px;margin-top:2px;}
+
+/* 3-stop row */
+.stop-row{display:grid;grid-template-columns:1fr auto 1fr auto 1fr;align-items:center;background:var(--surface);border:1px solid var(--border);border-radius:14px;padding:20px;margin-bottom:22px;}
+.sc{display:flex;flex-direction:column;gap:5px;}
+.sc.ctr{align-items:center;text-align:center;}
+.sc.rgt{align-items:flex-end;text-align:right;}
+.sc-lbl{font-family:'IBM Plex Mono',monospace;font-size:.56rem;letter-spacing:2px;color:var(--muted);text-transform:uppercase;}
+.sc-name{font-size:.93rem;font-weight:600;color:var(--muted2);line-height:1.3;}
+.sc-name.ya{color:var(--accent);}
+.sc-name.gn{color:var(--accent2);}
+.sc-sub{font-family:'IBM Plex Mono',monospace;font-size:.66rem;color:var(--muted);}
+.arr{padding:0 14px;color:var(--muted);font-size:1.1rem;}
+
+/* timeline */
+.sec-lbl{font-family:'IBM Plex Mono',monospace;font-size:.58rem;letter-spacing:3px;color:var(--muted);text-transform:uppercase;margin-bottom:16px;display:flex;align-items:center;justify-content:space-between;}
+.timeline{position:relative;padding-left:36px;margin-bottom:22px;}
+.timeline::before{content:'';position:absolute;left:11px;top:26px;bottom:26px;width:2px;background:var(--border2);}
+.si{position:relative;display:flex;align-items:flex-start;gap:14px;padding:12px 0;transition:opacity .3s;}
+.si.done{opacity:.28;}
+.si.upcoming{opacity:.45;}
+.si.nxt{opacity:.88;}
+.si.cur{opacity:1;}
+.sdot{position:absolute;left:-29px;top:17px;width:12px;height:12px;border-radius:50%;background:var(--surface2);border:2px solid var(--border2);}
+.si:not(:last-child)::after{content:'';position:absolute;left:-24px;top:29px;bottom:0;width:2px;background:var(--border2);}
+.si.done:not(:last-child)::after{background:var(--muted);}
+.si.cur:not(:last-child)::after{background:var(--border2);}
+.si.done .sdot{background:var(--muted);border-color:var(--muted);}
+.si.cur .sdot{width:18px;height:18px;left:-32px;top:14px;background:var(--accent);border-color:var(--accent);box-shadow:0 0 0 5px rgba(245,197,24,.14),0 0 18px rgba(245,197,24,.35);animation:cpulse 2s infinite;}
+@keyframes cpulse{0%,100%{box-shadow:0 0 0 5px rgba(245,197,24,.14),0 0 18px rgba(245,197,24,.3)}50%{box-shadow:0 0 0 10px rgba(245,197,24,.04),0 0 28px rgba(245,197,24,.5)}}
+.si.nxt .sdot{background:transparent;border:2px solid var(--accent2);box-shadow:0 0 10px rgba(61,232,176,.28);}
+.sc2{flex:1;}
+.sname{font-size:.92rem;font-weight:500;color:var(--muted2);margin-bottom:3px;line-height:1.3;}
+.si.cur .sname{color:var(--accent);font-weight:700;font-size:.97rem;}
+.si.nxt .sname{color:var(--text);}
+.sfoot{display:flex;align-items:center;gap:8px;font-family:'IBM Plex Mono',monospace;font-size:.65rem;color:var(--muted);}
+.badge{font-family:'IBM Plex Mono',monospace;font-size:.5rem;letter-spacing:1.5px;padding:2px 7px;border-radius:4px;text-transform:uppercase;}
+.bh{background:rgba(245,197,24,.1);color:var(--accent);border:1px solid rgba(245,197,24,.22);}
+.bn{background:rgba(61,232,176,.07);color:var(--accent2);border:1px solid rgba(61,232,176,.18);}
+.bd{background:rgba(90,98,120,.12);color:var(--muted);border:1px solid rgba(90,98,120,.18);}
+.bx{background:rgba(232,92,61,.07);color:var(--accent3);border:1px solid rgba(232,92,61,.18);}
+.transit-row{position:relative;margin-left:-22px;padding:5px 0;display:flex;align-items:center;gap:10px;}
+.trd{display:flex;flex-direction:column;gap:3px;margin-left:6px;}
+.trd span{width:4px;height:4px;background:var(--accent);border-radius:50%;animation:blink 1.2s infinite;}
+.trd span:nth-child(2){animation-delay:.2s;}
+.trd span:nth-child(3){animation-delay:.4s;}
+.trl{font-family:'IBM Plex Mono',monospace;font-size:.6rem;color:var(--accent);letter-spacing:1px;}
+
+/* chips */
+.chips{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:22px;}
+.chip{flex:1;min-width:120px;background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 16px;display:flex;align-items:center;gap:10px;font-size:.8rem;color:var(--muted2);}
+.chip .ci{font-size:.95rem;}
+.chip strong{color:var(--text);font-weight:500;}
+
+/* offline */
+.offline-panel{background:rgba(232,92,61,.06);border:1px solid rgba(232,92,61,.22);border-radius:16px;padding:48px 32px;text-align:center;margin-bottom:22px;display:none;}
+.op-icon{font-size:2.8rem;margin-bottom:16px;}
+.op-title{font-family:'Syne',sans-serif;font-size:1.3rem;font-weight:700;color:var(--accent3);margin-bottom:10px;}
+.op-sub{font-size:.88rem;color:var(--muted2);line-height:1.7;max-width:360px;margin:0 auto 24px;}
+.op-badge{display:inline-flex;align-items:center;gap:8px;font-family:'IBM Plex Mono',monospace;font-size:.62rem;letter-spacing:1.5px;color:var(--accent3);background:rgba(232,92,61,.08);border:1px solid rgba(232,92,61,.2);padding:6px 16px;border-radius:999px;}
+.op-badge::before{content:'';width:7px;height:7px;background:var(--accent3);border-radius:50%;animation:blink 1.5s infinite;}
+
+/* map modal */
+#map-modal{display:none;position:fixed;inset:0;z-index:2000;align-items:center;justify-content:center;padding:20px;}
+.map-backdrop{position:absolute;inset:0;background:rgba(0,0,0,0.78);backdrop-filter:blur(8px);}
+.map-box{position:relative;z-index:1;width:100%;max-width:680px;background:var(--surface);border:1px solid var(--border2);border-radius:20px;overflow:hidden;box-shadow:0 32px 80px rgba(0,0,0,0.8);animation:modalIn .25s ease both;}
+@keyframes modalIn{from{opacity:0;transform:scale(.95) translateY(12px)}to{opacity:1;transform:none}}
+.map-head{padding:16px 20px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;background:var(--surface2);}
+.map-close{background:rgba(255,255,255,0.05);border:1px solid var(--border2);color:var(--muted2);width:34px;height:34px;border-radius:8px;font-size:1rem;cursor:pointer;display:flex;align-items:center;justify-content:center;}
+.map-close:hover{border-color:var(--accent3);color:var(--accent3);}
+.map-foot{padding:10px 20px;background:var(--surface2);border-top:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+
+.last-up{font-family:'IBM Plex Mono',monospace;font-size:.56rem;color:var(--muted);letter-spacing:1px;text-align:right;margin-top:14px;}
+@media(max-width:680px){
+  .login-left{display:none;}
+  .login-right{width:100%;padding:40px 28px;}
+  .stop-row{grid-template-columns:1fr;gap:16px;}
+  .arr{display:none;}
+}
+.fi{animation:fadein .4s ease both;}
+@keyframes fadein{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login-page">
+  <div class="login-left">
+    <div class="brand-logo">
+      <div class="brand-icon">🚌</div>
+      <span class="brand-name">CampusLine</span>
+    </div>
+    <div class="brand-tag">Real-time college bus tracking system</div>
+    <div style="position:relative;z-index:1;margin-bottom:32px;">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:.7rem;letter-spacing:2px;color:var(--muted2);text-transform:uppercase;">A service by</span>
+      <div style="font-family:'Syne',sans-serif;font-size:1.15rem;font-weight:700;color:var(--text);margin-top:4px;">Adi Shankara Institute of<br>Engineering &amp; Technology</div>
+    </div>
+    <div class="login-headline">Know when your<br><em>bus arrives.</em><br>Always.</div>
+    <p class="login-sub">Your designated college bus, tracked live. See your bus position, next stop, and arrival time in real time.</p>
+
+  </div>
+
+  <div class="login-right">
+    <div class="form-title">Student Login</div>
+    <div class="form-sub">Enter your college credentials to track your bus</div>
+    <div class="err-msg" id="err-msg">Invalid Student ID or password.</div>
+    <div class="field"><label>Student ID</label><input id="inp-id" type="text" placeholder="e.g. CS22B001" autocomplete="off"/></div>
+    <div class="field"><label>Password</label><input id="inp-pass" type="password" placeholder="••••••••"/></div>
+    <button class="login-btn" onclick="doLogin()">Sign In →</button>
+    <div class="demo-section">
+      <div class="demo-title">Demo accounts — click to fill</div>
+      <div class="demo-list" id="demo-list"></div>
+    </div>
+  </div>
+</div>
+
+<!-- TRACKER -->
+<div id="tracker-page">
+  <header>
+    <div class="h-left">
+      <div class="h-logo">🚌 CampusLine</div>
+      <div class="h-div"></div>
+      <div class="stu-pill">
+        <div class="stu-av" id="h-av">—</div>
+        <span id="h-name">—</span>
+      </div>
+    </div>
+    <div class="h-right">
+      <div class="live-pill">LIVE</div>
+      <button class="logout-btn" onclick="doLogout()">Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <!-- Bus identity -->
+    <div class="bus-card fi">
+      <div class="bus-num" id="t-bus-id">—</div>
+      <div class="bus-info">
+        <div class="bus-rname" id="t-route">—</div>
+        <div class="bus-rstops" id="t-rstops">—</div>
+      </div>
+      <div class="gps-block">
+        <div id="t-coords">—</div>
+        <div class="gps-live">GPS ACTIVE</div>
+      </div>
+    </div>
+
+    <!-- Offline panel (hidden for active buses) -->
+    <div class="offline-panel" id="offline-panel">
+      <div class="op-icon">📡</div>
+      <div class="op-title">Tracker Not Connected</div>
+      <div class="op-sub">The GPS tracker for your bus is currently offline or not yet installed. Live tracking is unavailable.</div>
+      <div class="op-badge">NO SIGNAL · TRACKER OFFLINE</div>
+    </div>
+
+    <!-- Unserviceable panel -->
+    <div class="offline-panel" id="unsvc-panel" style="display:none;background:rgba(110,142,255,0.05);border-color:rgba(110,142,255,0.22);">
+      <div class="op-icon">🚫</div>
+      <div class="op-title" style="color:#6e8eff;">Bus Service Not Applied</div>
+      <div class="op-sub">You have not applied for the college bus service. Your account is currently unserviceable.</div>
+      <div class="op-badge" style="color:#6e8eff;background:rgba(110,142,255,0.08);border-color:rgba(110,142,255,0.2);">UNSERVICEABLE</div>
+      <div style="margin-top:20px;font-size:.85rem;color:var(--muted2);line-height:1.7;">
+        To register for bus service, please contact the<br>
+        <strong style="color:var(--text);">Administrative Office</strong>
+      </div>
+    </div>
+
+    <!-- ETA -->
+    <div class="eta-banner fi" id="eta-section">
+      <div>
+        <div class="eta-eyebrow">Expected Arrival at Next Stop</div>
+        <div class="eta-big">
+          <span class="eta-eq">=</span>
+          <span id="t-eta-num">—</span>
+          <span class="eta-min">min</span>
+        </div>
+        <div class="eta-dest">Next stop: <strong id="t-eta-stop">—</strong></div>
+      </div>
+      <div class="ring-wrap">
+        <svg width="88" height="88" viewBox="0 0 88 88">
+          <circle class="rbg" cx="44" cy="44" r="39"/>
+          <circle class="rfl" id="t-ring" cx="44" cy="44" r="39"/>
+        </svg>
+        <div class="rin"><span class="rn" id="t-ring-n">—</span><span class="rl">MIN</span></div>
+      </div>
+    </div>
+
+    <!-- 3-stop row -->
+    <div class="stop-row fi" id="stoprow-section">
+      <div class="sc">
+        <div class="sc-lbl">Previous Stop</div>
+        <div class="sc-name" id="t-prev">—</div>
+        <div class="sc-sub" id="t-prev-t">—</div>
+      </div>
+      <div class="arr">›</div>
+      <div class="sc ctr">
+        <div class="sc-lbl">Current Position</div>
+        <div class="sc-name ya" id="t-curr">—</div>
+        <div class="sc-sub" id="t-curr-s">—</div>
+      </div>
+      <div class="arr">›</div>
+      <div class="sc rgt">
+        <div class="sc-lbl">Next Stop</div>
+        <div class="sc-name gn" id="t-next">—</div>
+        <div class="sc-sub" id="t-next-e">—</div>
+      </div>
+    </div>
+
+    <!-- Timeline -->
+    <div id="timeline-section">
+      <div class="sec-lbl">
+        <span>FULL ROUTE</span>
+        <span id="stop-count-lbl" style="color:var(--accent);"></span>
+      </div>
+      <div class="timeline" id="t-timeline"></div>
+    </div>
+
+    <!-- Chips -->
+    <div class="chips fi" id="chips-row">
+      <div class="chip"><span class="ci">🛰</span><span>Satellites <strong id="c-sat">—</strong></span></div>
+      <div class="chip"><span class="ci">📍</span><span>Total Stops <strong id="c-stp">—</strong></span></div>
+      <div class="chip" id="map-chip" onclick="toggleMap()" style="cursor:pointer;" onmouseover="this.style.borderColor='var(--accent)'" onmouseout="this.style.borderColor='var(--border)'">
+        <span class="ci">🗺</span><span>Map <strong id="map-chip-lbl">Show</strong></span>
+      </div>
+
+    </div>
+
+    <div class="last-up">LAST UPDATED: <span id="t-upd">—</span></div>
+  </main>
+</div>
+
+<!-- MAP MODAL -->
+<div id="map-modal">
+  <div class="map-backdrop" onclick="toggleMap()"></div>
+  <div class="map-box">
+    <div class="map-head">
+      <div>
+        <div style="font-family:'Syne',sans-serif;font-weight:700;font-size:.95rem;margin-bottom:5px;">📍 Bus Live Location</div>
+        <div id="map-coords-lbl" style="font-family:'IBM Plex Mono',monospace;font-size:.72rem;color:var(--accent2);letter-spacing:.5px;">—</div>
+      </div>
+      <button class="map-close" onclick="toggleMap()">✕</button>
+    </div>
+    <iframe id="map-iframe" src="https://www.openstreetmap.org/export/embed.html?bbox=76.427976%2C10.175440%2C76.433976%2C10.181440&layer=mapnik&marker=10.178440%2C76.430976" width="100%" height="400" style="border:none;display:block;" allowfullscreen></iframe>
+    <div class="map-foot">
+      <span style="font-family:'IBM Plex Mono',monospace;font-size:.54rem;color:var(--muted);">Powered by OpenStreetMap</span>
+      <a href="https://www.openstreetmap.org/?mlat=10.178440&mlon=76.430976#map=17/10.178440/76.430976" target="_blank" style="font-family:'IBM Plex Mono',monospace;font-size:.54rem;color:var(--accent);text-decoration:none;letter-spacing:1px;">OPEN IN MAPS ↗</a>
+    </div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════
+// ACTIVE BUSES — flip to true when ESP32 installed
+// ══════════════════════════════════════
+const ACTIVE_BUSES = {
+  "BUS-01": true,
+  "BUS-02": false,
+  "BUS-03": false,
+};
+
+// ══════════════════════════════════════
+// BUS DATA
+// ══════════════════════════════════════
+const BUSES = {
+  "BUS-01": {
+    id:"BUS-19", route:"Mala → College",
+    stops:[
+      {name:"Mala",            sched:"07:20"},
+      {name:"Kottamuri",       sched:"07:25"},
+      {name:"Valiyaparambu",   sched:"07:32"},
+      {name:"Meladoor",        sched:"07:36"},
+      {name:"Annamanada",      sched:"07:40"},
+      {name:"Pothussery",      sched:"07:43"},
+      {name:"Parakkadavu",     sched:"07:48"},
+      {name:"Moozhikulam",     sched:"07:53"},
+      {name:"Poickattussery",  sched:"07:55"},
+      {name:"Chengamanad",     sched:"08:00"},
+      {name:"Athani",          sched:"08:05"},
+      {name:"Angamaly",        sched:"08:15"},
+      {name:"College",         sched:"08:25"},
+    ]
+  },
+  "BUS-02": {
+    id:"BUS-02", route:"Town Express B",
+    stops:[
+      {name:"Town Bus Stand",    sched:"08:15"},
+      {name:"Railway Station",   sched:"08:22"},
+      {name:"Market Square",     sched:"08:29"},
+      {name:"College Entry",     sched:"08:38"},
+      {name:"Engineering Block", sched:"08:43"},
+      {name:"Central Library",   sched:"08:50"},
+    ]
+  },
+  "BUS-03": {
+    id:"BUS-03", route:"North Campus C",
+    stops:[
+      {name:"North Gate",      sched:"09:00"},
+      {name:"Staff Quarters",  sched:"09:08"},
+      {name:"Medical Block",   sched:"09:14"},
+      {name:"Auditorium",      sched:"09:21"},
+      {name:"Central Canteen", sched:"09:28"},
+      {name:"Main Campus",     sched:"09:35"},
+    ]
+  }
+};
+
+// ══════════════════════════════════════
+// STUDENTS
+// ══════════════════════════════════════
+const STUDENTS = {
+  "24BEC376": {name:"Arjun Nair",   password:"arjun123",  busId:"BUS-01", displayBus:"BUS-19"},
+  "24BRA045": {name:"Priya Menon",  password:"priya456",  busId:"BUS-02", unserviceable:true},
+  "24BCS012": {name:"Rahul Varma",  password:"rahul789",  busId:"BUS-03", unserviceable:true},
+  "24BCS078": {name:"Sneha Thomas", password:"sneha321",  busId:"BUS-01", unserviceable:true},
+  "24BEE033": {name:"Arun Kumar",   password:"arun654",   busId:"BUS-02", unserviceable:true},
+};
+
+// ══════════════════════════════════════
+// SIMULATION STATE
+// ══════════════════════════════════════
+const bState = {};
+Object.keys(BUSES).forEach(k => { bState[k]={idx:0,transit:false,prog:0,wait:0}; });
+
+function simBus(id) {
+  const s = bState[id];
+  const bus = BUSES[id];
+  // BUS-19: frozen at College (last stop, index 12)
+  if (id === "BUS-01") {
+    return {
+      lat:(10.178440).toFixed(6),
+      lng:(76.430976).toFixed(6),
+      sats: 14+Math.floor(Math.random()*7),
+      idx: bus.stops.length - 1, transit:false, prog:0
+    };
+  }
+  // Other buses: normal simulation
+  if (!s.transit) {
+    s.wait++;
+    if (s.wait > 8) { s.transit=true; s.prog=0; s.wait=0; }
+  } else {
+    s.prog += 0.12 + Math.random()*.1;
+    if (s.prog >= 1) {
+      s.transit=false; s.prog=1;
+      s.idx = s.idx < bus.stops.length-1 ? s.idx+1 : 0;
+    }
+  }
+  return {
+    lat:(10.178440 + s.idx*0.002).toFixed(6),
+    lng:(76.430976 + s.idx*0.001).toFixed(6),
+    sats: 14+Math.floor(Math.random()*7),
+    idx:s.idx, transit:s.transit, prog:s.prog
+  };
+}
+
+// ══════════════════════════════════════
+// AUTH
+// ══════════════════════════════════════
+let curStu = null, tickId = null;
+
+function buildDemo() {
+  document.getElementById('demo-list').innerHTML =
+    Object.entries(STUDENTS).map(([id,s])=>
+      `<div class="demo-row" onclick="fillDemo('${id}','${s.password}')">
+        <span class="dr-info"><b style="color:var(--text)">${id}</b> <span style="color:var(--muted2)">· ${s.name}</span></span>
+        <span class="dr-bus">${s.displayBus || BUSES[s.busId].id}</span>
+      </div>`
+    ).join('');
+}
+
+function fillDemo(id,pw){
+  document.getElementById('inp-id').value=id;
+  document.getElementById('inp-pass').value=pw;
+}
+
+function doLogin() {
+  const id = document.getElementById('inp-id').value.trim().toUpperCase();
+  const pw = document.getElementById('inp-pass').value;
+  const err = document.getElementById('err-msg');
+  if (STUDENTS[id] && STUDENTS[id].password === pw) {
+    err.classList.remove('show');
+    curStu = {id,...STUDENTS[id]};
+    openTracker();
+  } else {
+    err.classList.add('show');
+    document.getElementById('inp-pass').value='';
+  }
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key==='Enter' && document.getElementById('login-page').style.display!=='none') doLogin();
+});
+
+function doLogout() {
+  curStu=null;
+  if(tickId) clearInterval(tickId);
+  document.getElementById('tracker-page').style.display='none';
+  document.getElementById('login-page').style.display='flex';
+  document.getElementById('inp-id').value='';
+  document.getElementById('inp-pass').value='';
+}
+
+// ══════════════════════════════════════
+// TRACKER
+// ══════════════════════════════════════
+function openTracker() {
+  document.getElementById('login-page').style.display='none';
+  document.getElementById('tracker-page').style.display='block';
+
+  // Reset all panels first
+  document.getElementById('unsvc-panel').style.display='none';
+  document.getElementById('offline-panel').style.display='none';
+  document.getElementById('eta-section').style.display='flex';
+  document.getElementById('stoprow-section').style.display='grid';
+  document.getElementById('timeline-section').style.display='block';
+  document.getElementById('chips-row').style.display='flex';
+
+  const s = curStu;
+  const init = s.name.split(' ').map(w=>w[0]).join('').slice(0,2);
+  document.getElementById('h-av').textContent=init;
+  document.getElementById('h-name').textContent=s.name;
+
+  const bus = BUSES[s.busId];
+  document.getElementById('t-bus-id').textContent=bus.id;
+  document.getElementById('t-route').textContent=bus.route;
+  document.getElementById('t-rstops').textContent=
+    `${bus.stops[0].name} → ${bus.stops[bus.stops.length-1].name} · ${bus.stops.length} stops`;
+  document.getElementById('c-stp').textContent=bus.stops.length;
+  document.getElementById('stop-count-lbl').textContent=bus.stops.length+' STOPS';
+  document.getElementById('c-sat').textContent=14+Math.floor(Math.random()*7);
+
+  // Check if student has not applied for bus
+  if (curStu.unserviceable) {
+    document.getElementById('unsvc-panel').style.display='block';
+    document.getElementById('offline-panel').style.display='none';
+    document.getElementById('eta-section').style.display='none';
+    document.getElementById('stoprow-section').style.display='none';
+    document.getElementById('timeline-section').style.display='none';
+    document.getElementById('chips-row').style.display='none';
+    document.getElementById('t-bus-id').textContent='N/A';
+    document.getElementById('t-route').textContent='No bus assigned';
+    document.getElementById('t-rstops').textContent='—';
+    document.getElementById('t-coords').textContent='—';
+    return;
+  }
+
+  if (!ACTIVE_BUSES[s.busId]) {
+    // Offline bus
+    document.getElementById('offline-panel').style.display='block';
+    document.getElementById('eta-section').style.display='none';
+    document.getElementById('stoprow-section').style.display='none';
+    document.getElementById('timeline-section').style.display='none';
+    buildTimeline(bus, 0, false, 0); // still show route
+    document.getElementById('timeline-section').style.display='block';
+    return;
+  }
+
+  // Active bus
+  document.getElementById('offline-panel').style.display='none';
+  document.getElementById('eta-section').style.display='flex';
+  document.getElementById('stoprow-section').style.display='grid';
+  document.getElementById('timeline-section').style.display='block';
+
+  render();
+  if(tickId) clearInterval(tickId);
+  tickId = setInterval(render, 5000);
+}
+
+function diffMins(a,b) {
+  const [ah,am]=a.split(':').map(Number);
+  const [bh,bm]=b.split(':').map(Number);
+  return (bh*60+bm)-(ah*60+am);
+}
+
+function render() {
+  const bus = BUSES[curStu.busId];
+  const g = simBus(curStu.busId);
+  const {idx,transit,prog,lat,lng,sats} = g;
+  const stops = bus.stops;
+  const ni = idx + 1;
+
+  // GPS + satellites
+  document.getElementById('t-coords').textContent=`${lat}, ${lng}`;
+  document.getElementById('c-sat').textContent=14+Math.floor(Math.random()*7);
+
+  // ETA
+  let etaMins = null;
+  if (ni < stops.length) {
+    const tot = diffMins(stops[idx].sched, stops[ni].sched);
+    etaMins = transit ? Math.max(0, Math.round(tot*(1-prog))) : Math.round(tot);
+    document.getElementById('t-eta-num').textContent = etaMins <= 0 ? 'ARRIVING' : etaMins;
+    document.getElementById('t-eta-stop').textContent = stops[ni].name;
+    document.getElementById('t-ring-n').textContent = etaMins;
+    document.getElementById('t-ring').style.strokeDashoffset = 245*(1-Math.min(etaMins/30,1));
+  } else {
+    document.getElementById('t-eta-num').textContent='—';
+    document.getElementById('t-eta-stop').textContent='End of route';
+    document.getElementById('t-ring-n').textContent='—';
+  }
+
+  // Previous
+  const pi = transit ? idx : idx-1;
+  if (pi >= 0) {
+    document.getElementById('t-prev').textContent=stops[pi].name;
+    document.getElementById('t-prev-t').textContent=`Departed ${stops[pi].sched}`;
+  } else {
+    document.getElementById('t-prev').textContent='—';
+    document.getElementById('t-prev-t').textContent='Start of route';
+  }
+
+  // Current
+  if (transit) {
+    document.getElementById('t-curr').textContent=`${stops[idx].name} → ${ni<stops.length?stops[ni].name:'…'}`;
+    document.getElementById('t-curr-s').textContent=`In transit · ${Math.round(prog*100)}%`;
+  } else {
+    document.getElementById('t-curr').textContent=stops[idx].name;
+    document.getElementById('t-curr-s').textContent=idx===0?'Starting point':idx===stops.length-1?'🎉 Reached College':'At stop';
+  }
+
+  // Next
+  if (ni < stops.length) {
+    document.getElementById('t-next').textContent=stops[ni].name;
+    document.getElementById('t-next-e').textContent=etaMins!==null?`~${etaMins} min`:stops[ni].sched;
+  } else {
+    document.getElementById('t-next').textContent='End of route';
+    document.getElementById('t-next-e').textContent='—';
+  }
+
+  buildTimeline(bus, idx, transit, prog, etaMins);
+  updateMap();
+
+  document.getElementById('t-upd').textContent=
+    new Date().toLocaleTimeString([],{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+
+function buildTimeline(bus, idx, transit, prog, etaMins) {
+  const stops = bus.stops;
+  const ni = idx+1;
+  let html = '';
+  stops.forEach((stop,i) => {
+    let cls='upcoming', badge='', sub=stop.sched;
+    if (i < (transit?idx:idx)) {
+      cls='done'; badge='<span class="badge bd">PASSED</span>';
+    } else if (i===idx && !transit) {
+      cls='cur'; badge='<span class="badge bh">● HERE</span>'; sub='Bus is here';
+    } else if (i===idx && transit) {
+      cls='done'; badge='<span class="badge bx">DEPARTED</span>';
+    } else if (i===ni) {
+      cls='nxt'; badge='<span class="badge bn">NEXT</span>';
+      sub = etaMins!=null ? `~${etaMins} min away` : stop.sched;
+    } else {
+      const m = diffMins(stops[Math.min(idx,stops.length-1)].sched, stop.sched);
+      sub = (etaMins!=null && m>0) ? `~${etaMins+m} min` : stop.sched;
+    }
+
+    if (i===idx && transit) {
+      html+=`<div class="si ${cls}"><div class="sdot"></div><div class="sc2">
+        <div class="sname">${stop.name}</div>
+        <div class="sfoot">${sub} ${badge}</div></div></div>
+        <div class="transit-row"><div class="trd"><span></span><span></span><span></span></div>
+        <span class="trl">IN TRANSIT · ${Math.round(prog*100)}%</span></div>`;
+    } else {
+      html+=`<div class="si ${cls}"><div class="sdot"></div><div class="sc2">
+        <div class="sname">${stop.name}</div>
+        <div class="sfoot">${sub} ${badge}</div></div></div>`;
+    }
+  });
+  document.getElementById('t-timeline').innerHTML=html;
+}
+
+// ══════════════════════════════════════
+// MAP
+// ══════════════════════════════════════
+let mapVisible = false;
+
+function toggleMap() {
+  mapVisible = !mapVisible;
+  const modal = document.getElementById('map-modal');
+  const lbl = document.getElementById('map-chip-lbl');
+  const chip = document.getElementById('map-chip');
+  modal.style.display = mapVisible ? 'flex' : 'none';
+  lbl.textContent = mapVisible ? 'Hide' : 'Show';
+  chip.style.borderColor = mapVisible ? 'var(--accent)' : 'var(--border)';
+  if (mapVisible) updateMap();
+}
+
+function updateMap() {
+  if (!mapVisible || !curStu) return;
+  const baseLat = 10.178440, baseLng = 76.430976;
+  const noise = () => (Math.random() - 0.5) * 0.0004;
+  const lat = (baseLat + noise()).toFixed(6);
+  const lng = (baseLng + noise()).toFixed(6);
+
+  function toDMS(deg, isLat) {
+    const d = Math.floor(Math.abs(deg));
+    const mf = (Math.abs(deg) - d) * 60;
+    const m = Math.floor(mf);
+    const s = ((mf - m) * 60).toFixed(1);
+    const dir = isLat ? (deg >= 0 ? 'N' : 'S') : (deg >= 0 ? 'E' : 'W');
+    return `${d}°${m}'${s}"${dir}`;
+  }
+
+  // Only update label — iframe src is pre-loaded
+  document.getElementById('map-coords-lbl').textContent =
+    `${toDMS(parseFloat(lat), true)}  ${toDMS(parseFloat(lng), false)}`;
+}
+
+// ══════════════════════════════════════
+// INIT
+// ══════════════════════════════════════
+buildDemo();
+</script>
+</body>
+</html>
